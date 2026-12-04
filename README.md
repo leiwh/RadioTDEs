@@ -42,6 +42,7 @@ python3 kcr_calculator.py -a 2.55 -p 3.04 --nonrel --order amc --phase coasting
 ```
 
 An uncertainty may be appended as `+-` (or `-+`), e.g. `-a -1.16+-0.02`.
+It is propagated to `k_CR` and to every value in the comparison table.
 Use `--json` for machine-readable output.
 
 ### Options

@@ -843,6 +843,13 @@ def _f(x: Optional[float], nd: int = 3) -> str:
     return "—" if x is None else f"{x:.{nd}f}"
 
 
+def _fk(k: Optional[float], err: Optional[float], nd: int = 3) -> str:
+    """k 值（无误差时只给中心值）。"""
+    if k is None:
+        return "—"
+    return f"{k:.{nd}f} +- {err:.{nd}f}" if err is not None else f"{k:.{nd}f}"
+
+
 def report(res: Result, show_candidates: bool = True) -> str:
     L: List[str] = []
     L.append(DBL)
@@ -887,10 +894,12 @@ def report(res: Result, show_candidates: bool = True) -> str:
         L.append(tr("rep_candidates", b=f"{res.beta:g}"))
         for row in candidate_rows(res.outflow, res.p):
             k, _ = _safe_k(row, res.alpha, res.beta, res.p)
+            kerr = (_propagate(row, res.alpha, res.p, res.outflow,
+                               res.alpha_err, res.p_err) if k is not None else None)
             mark = tr("rep_mark") if row == res.row else ""
             L.append(f"  {TABLE_NAME[row.table]:<30s} block{row.block} "
                      f"{ORDER_LABEL_PLAIN[row.ordering]:<12s} {row.segment:<8s} "
-                     f"k = {_f(k):>9s}   [{row.kcr_label}]{mark}")
+                     f"k = {_fk(k, kerr):>17s}   [{row.kcr_label}]{mark}")
         L.append(tr("rep_foot_jetted") if res.outflow == "jetted"
                  else tr("rep_foot_nonrel"))
     L.append(DBL)
@@ -901,12 +910,14 @@ def result_to_dict(res: Result) -> dict:
     cands = []
     for row in candidate_rows(res.outflow, res.p):
         k, msg = _safe_k(row, res.alpha, res.beta, res.p)
+        kerr = (_propagate(row, res.alpha, res.p, res.outflow,
+                           res.alpha_err, res.p_err) if k is not None else None)
         cands.append({
             "table": row.table, "phase": row.phase, "ordering": row.ordering,
             "block": row.block, "segment": row.segment,
             "beta_label": row.beta_label, "alpha_k": row.alpha_label,
             "kcr_formula": row.kcr_label,
-            "k": k, "error": msg, "selected": row == res.row,
+            "k": k, "k_err": kerr, "error": msg, "selected": row == res.row,
         })
     return {
         "input": {"alpha": res.alpha, "p": res.p,
