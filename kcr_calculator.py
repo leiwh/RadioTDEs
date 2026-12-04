@@ -36,7 +36,7 @@ RadioTDECNM.pdf / ms.tex, Sec. 3.1 "Closure relations (CRs)" 的 Table 2-5：
 2) 非相对论外流 → β = (p-1)/2：
    先问 νa<νm<νc 还是 νm<νa<νc；
    若 α<1 → 用 coasting 动力学的 k_CR 表达式；
-   若 α>=1 → 选择减速相 ST 或 Deep-Newtonian（也可两者都算）。
+   若 α>=1 → 可选 coasting / ST / Deep-Newtonian（也可两者都算）。
 
 用法
 ----
@@ -157,7 +157,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "it_opt_coasting": "coasting (T2)",
         "it_opt_bm": "BM (T3)",
         "it_alpha_lt1": "α = {a} < 1 → coasting (T2)",
-        "it_ask_decel": "3) 减速相",
+        "it_ask_decel": "3) 阶段",
         "it_opt_st": "ST (T4)",
         "it_opt_dn": "DN (T5)",
         "it_opt_both": "两个都算",
@@ -199,7 +199,8 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "cli_note_fast": "提示: fast cooling 对应 νa<νc<νm，忽略 --order",
         "cli_need_order_slow": "jetted + slow cooling 需给出 --order amc|mac",
         "cli_need_order_nonrel": "非相对论模式需给出 --order amc|mac",
-        "cli_need_phase_alpha1": "α≥1 时需给出 --phase st|dn|both",
+        "cli_need_phase_alpha1": "α≥1 时需给出 --phase coasting|st|dn|both",
+        "err_phase_outflow": "{out} 不支持 --phase {v}（可选: {opts}）",
         "cli_need_alpha_p": "非交互模式需同时给出 -a/--alpha 与 -p/--p",
     },
     "en": {
@@ -272,7 +273,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "it_opt_coasting": "coasting (T2)",
         "it_opt_bm": "BM (T3)",
         "it_alpha_lt1": "α = {a} < 1 -> coasting (T2)",
-        "it_ask_decel": "3) deceleration",
+        "it_ask_decel": "3) phase",
         "it_opt_st": "ST (T4)",
         "it_opt_dn": "DN (T5)",
         "it_opt_both": "both",
@@ -314,7 +315,8 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "cli_note_fast": "Note: fast cooling corresponds to νa<νc<νm; --order ignored",
         "cli_need_order_slow": "jetted + slow cooling requires --order amc|mac",
         "cli_need_order_nonrel": "non-relativistic mode requires --order amc|mac",
-        "cli_need_phase_alpha1": "α >= 1 requires --phase st|dn|both",
+        "cli_need_phase_alpha1": "α >= 1 requires --phase coasting|st|dn|both",
+        "err_phase_outflow": "{out} does not support --phase {v} (choose from: {opts})",
         "cli_need_alpha_p": "non-interactive mode requires both -a/--alpha and -p/--p",
     },
 }
@@ -1159,6 +1161,7 @@ def interactive() -> int:
             phases = [COASTING]
         else:
             phase = ask_choice(tr("it_ask_decel"), [
+                ("coasting", tr("it_opt_coasting")),
                 ("st", tr("it_opt_st")),
                 ("dn", tr("it_opt_dn")),
                 ("both", tr("it_opt_both")),
@@ -1188,6 +1191,14 @@ def printf_all(args) -> int:
     cooling = args.cooling
     ordering = args.order.upper() if args.order else None
     phase_arg = args.phase
+
+    if outflow == "jetted":
+        allowed = {"coasting", "bm"}
+    else:
+        allowed = {"coasting", "st", "dn", "both"}
+    if phase_arg is not None and phase_arg not in allowed:
+        raise SystemExit(tr("err_phase_outflow", out=outflow, v=phase_arg,
+                            opts="|".join(sorted(allowed))))
 
     if outflow == "jetted":
         if cooling is None:

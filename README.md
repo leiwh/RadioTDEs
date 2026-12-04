@@ -72,6 +72,8 @@ python3 kcr_calculator.py --list-tables   # prints all formulas of Tables 2-5
 - For jetted TDEs in slow cooling, the coasting rows carry no `k_CR`
   (`α = -2` independent of `k`); the script reports this instead of a number.
 - Table 5 (deep-Newtonian) has two branches, `2 < p < 3` and `p >~ 3`.
+- `coasting` is available for any `α`; for non-relativistic outflows, `α < 1`
+  only makes it the default choice.
 
 ### Reference
 
